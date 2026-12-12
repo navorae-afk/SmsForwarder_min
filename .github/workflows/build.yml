@@ -12,8 +12,21 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew assembleDebug
+      - name: 서명 키 복원
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::KEYSTORE_BASE64 secret이 없어 임시 키로 서명합니다"
+          fi
+      - run: ./gradlew assembleRelease
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      - run: mv app/build/outputs/apk/release/app-release.apk SmsForwarder.apk
       - uses: actions/upload-artifact@v4
         with:
           name: SmsForwarder-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: SmsForwarder.apk

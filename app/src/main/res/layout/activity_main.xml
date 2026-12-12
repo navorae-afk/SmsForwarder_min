@@ -26,17 +26,55 @@
             android:textSize="18sp"
             android:layout_marginBottom="16dp" />
 
-        <com.google.android.material.textfield.TextInputLayout
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="전달받을 번호"
+            android:textStyle="bold"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:id="@+id/targetList"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:hint="전달받을 번호 (예: 01012345678)"
-            android:layout_marginBottom="12dp">
-            <com.google.android.material.textfield.TextInputEditText
-                android:id="@+id/target"
-                android:layout_width="match_parent"
+            android:orientation="vertical" />
+
+        <TextView
+            android:id="@+id/emptyTargets"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="등록된 번호가 없습니다. 아래에서 추가하세요."
+            android:textSize="13sp"
+            android:alpha="0.7"
+            android:layout_marginBottom="4dp" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="16dp">
+
+            <com.google.android.material.textfield.TextInputLayout
+                android:layout_width="0dp"
+                android:layout_weight="1"
                 android:layout_height="wrap_content"
-                android:inputType="phone" />
-        </com.google.android.material.textfield.TextInputLayout>
+                android:hint="번호 입력 (예: 01012345678)">
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/newTarget"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:imeOptions="actionDone"
+                    android:inputType="phone" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <Button
+                android:id="@+id/add"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="추가" />
+        </LinearLayout>
 
         <com.google.android.material.textfield.TextInputLayout
             android:layout_width="match_parent"

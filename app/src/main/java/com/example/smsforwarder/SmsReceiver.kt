@@ -17,32 +17,35 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
         val prefs = Prefs(context)
-        val target = prefs.target.trim()
-        if (!prefs.enabled || target.isEmpty()) return
+        val targets = prefs.targets
+        if (!prefs.enabled || targets.isEmpty()) return
 
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         if (parts.isEmpty()) return
 
         // 긴 문자는 여러 조각으로 오므로 발신번호별로 합친다
         val grouped = parts.groupBy { it.displayOriginatingAddress ?: "알수없음" }
+        val targetSet = targets.map { normalizeNumber(it) }.toSet()
 
         for ((sender, msgs) in grouped) {
             val body = msgs.joinToString("") { it.displayMessageBody ?: "" }
 
-            // 전달 대상 번호에서 온 문자는 다시 전달하지 않음 (무한루프 방지)
-            if (normalize(sender) == normalize(target)) continue
+            // 전달 대상 번호 중 하나에서 온 문자는 다시 전달하지 않음 (무한루프 방지)
+            if (normalizeNumber(sender) in targetSet) continue
             if (!matchesFilter(prefs.filter, sender, body)) continue
 
             val time = SimpleDateFormat("MM/dd HH:mm", Locale.KOREA)
                 .format(Date(msgs.first().timestampMillis))
             val text = "[전달] $sender ($time)\n$body"
 
-            try {
-                sendSms(context, target, text)
-                prefs.addLog("✅ $time $sender → $target")
-            } catch (e: Exception) {
-                Log.e("SmsForwarder", "전송 실패", e)
-                prefs.addLog("❌ $time $sender 전달 실패: ${e.message}")
+            for (target in targets) {
+                try {
+                    sendSms(context, target, text)
+                    prefs.addLog("✅ $time $sender → $target")
+                } catch (e: Exception) {
+                    Log.e("SmsForwarder", "전송 실패: $target", e)
+                    prefs.addLog("❌ $time $sender → $target 실패: ${e.message}")
+                }
             }
         }
     }
@@ -50,16 +53,16 @@ class SmsReceiver : BroadcastReceiver() {
     private fun matchesFilter(filter: String, sender: String, body: String): Boolean {
         val keys = filter.split(",").map { it.trim() }.filter { it.isNotEmpty() }
         if (keys.isEmpty()) return true
-        val s = normalize(sender)
-        return keys.any { k -> s.contains(normalize(k)) || body.contains(k) }
+        val s = normalizeNumber(sender)
+        return keys.any { k -> s.contains(normalizeNumber(k)) || body.contains(k) }
     }
+}
 
-    /** +82 10-1234-5678 → 01012345678 */
-    private fun normalize(n: String): String {
-        var d = n.filter { it.isDigit() }
-        if (d.startsWith("82")) d = "0" + d.removePrefix("82")
-        return d.ifEmpty { n }
-    }
+/** +82 10-1234-5678 → 01012345678 */
+fun normalizeNumber(n: String): String {
+    var d = n.filter { it.isDigit() }
+    if (d.startsWith("82")) d = "0" + d.removePrefix("82")
+    return d.ifEmpty { n }
 }
 
 /** 문자 발송 (긴 문자는 자동 분할) */

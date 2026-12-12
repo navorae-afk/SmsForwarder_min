@@ -10,10 +10,11 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("enabled", false)
         set(v) = sp.edit().putBoolean("enabled", v).apply()
 
-    /** 전달받을 번호 */
-    var target: String
-        get() = sp.getString("target", "") ?: ""
-        set(v) = sp.edit().putString("target", v).apply()
+    /** 전달받을 번호 목록 (쉼표로 구분해 저장) */
+    var targets: List<String>
+        get() = (sp.getString("target", "") ?: "")
+            .split(",").map { it.trim() }.filter { it.isNotEmpty() }
+        set(v) = sp.edit().putString("target", v.joinToString(",")).apply()
 
     /** 비어 있으면 모든 문자 전달, 값이 있으면 발신번호나 내용에 포함된 문자만 전달 (쉼표로 여러 개) */
     var filter: String
