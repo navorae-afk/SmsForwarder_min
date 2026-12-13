@@ -17,22 +17,36 @@ class SmsReceiver : BroadcastReceiver() {
         if (intent.action != Telephony.Sms.Intents.SMS_RECEIVED_ACTION) return
 
         val prefs = Prefs(context)
-        val targets = prefs.targets
-        if (!prefs.enabled || targets.isEmpty()) return
 
         val parts = Telephony.Sms.Intents.getMessagesFromIntent(intent) ?: return
         if (parts.isEmpty()) return
 
         // 긴 문자는 여러 조각으로 오므로 발신번호별로 합친다
         val grouped = parts.groupBy { it.displayOriginatingAddress ?: "알수없음" }
+
+        // 진단용: 문자가 들어온 사실을 먼저 기록 (앱이 깨어났는지 확인용)
+        val now = SimpleDateFormat("MM/dd HH:mm:ss", Locale.KOREA).format(Date())
+        prefs.addLog("📩 $now 수신: ${grouped.keys.joinToString()} (전달 ${if (prefs.enabled) "켜짐" else "꺼짐"}, 번호 ${prefs.targets.size}개)")
+
+        val targets = prefs.targets
+        if (!prefs.enabled || targets.isEmpty()) {
+            prefs.addLog("⏸ 전달 안 함 (스위치 꺼짐 또는 번호 없음)")
+            return
+        }
         val targetSet = targets.map { normalizeNumber(it) }.toSet()
 
         for ((sender, msgs) in grouped) {
             val body = msgs.joinToString("") { it.displayMessageBody ?: "" }
 
             // 전달 대상 번호 중 하나에서 온 문자는 다시 전달하지 않음 (무한루프 방지)
-            if (normalizeNumber(sender) in targetSet) continue
-            if (!matchesFilter(prefs.filter, sender, body)) continue
+            if (normalizeNumber(sender) in targetSet) {
+                prefs.addLog("↩ $sender 는 전달대상 번호 → 건너뜀")
+                continue
+            }
+            if (!matchesFilter(prefs.filter, sender, body)) {
+                prefs.addLog("🔍 $sender 필터에 안 맞음 → 건너뜀")
+                continue
+            }
 
             val time = SimpleDateFormat("MM/dd HH:mm", Locale.KOREA)
                 .format(Date(msgs.first().timestampMillis))
