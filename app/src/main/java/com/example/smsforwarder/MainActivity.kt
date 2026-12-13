@@ -75,12 +75,47 @@ class MainActivity : AppCompatActivity() {
 
         b.battery.setOnClickListener { requestIgnoreBattery() }
 
+        b.notifAccess.setOnClickListener {
+            try {
+                startActivity(Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS"))
+            } catch (e: Exception) {
+                startActivity(Intent(Settings.ACTION_SETTINGS))
+            }
+            toast("목록에서 '문자 자동전달'을 켜주세요")
+        }
+
+        b.notifAllApps.isChecked = prefs.notifAllApps
+        b.notifAllApps.setOnCheckedChangeListener { _, c -> prefs.notifAllApps = c }
+
+        b.notifEnabled.setOnCheckedChangeListener { _, checked ->
+            if (checked && !hasPerms()) {
+                b.notifEnabled.isChecked = false
+                requestPerms(); return@setOnCheckedChangeListener
+            }
+            if (checked && !hasNotifAccess()) {
+                b.notifEnabled.isChecked = false
+                AlertDialog.Builder(this)
+                    .setTitle("알림 접근 권한 필요")
+                    .setMessage("알림을 읽어 전달하려면 '알림 접근' 권한을 켜야 합니다. 다음 화면 목록에서 '문자 자동전달'을 켜주세요.")
+                    .setPositiveButton("설정 열기") { _, _ -> b.notifAccess.performClick() }
+                    .setNegativeButton("취소", null)
+                    .show()
+                return@setOnCheckedChangeListener
+            }
+            prefs.notifEnabled = checked
+            toast(if (checked) "알림 전달 켜짐" else "알림 전달 꺼짐")
+        }
+
         if (!hasPerms()) requestPerms()
     }
 
     override fun onResume() {
         super.onResume()
         b.log.text = prefs.log.ifEmpty { "아직 전달 기록이 없습니다." }
+        // 설정에서 알림 접근을 끄고 돌아온 경우 스위치 상태 맞추기
+        val notifOn = prefs.notifEnabled && hasNotifAccess()
+        if (prefs.notifEnabled && !hasNotifAccess()) prefs.notifEnabled = false
+        b.notifEnabled.isChecked = notifOn
     }
 
     private fun addTarget() {
@@ -150,6 +185,11 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun requestPerms() = ActivityCompat.requestPermissions(this, perms, 1)
+
+    private fun hasNotifAccess(): Boolean {
+        val flat = Settings.Secure.getString(contentResolver, "enabled_notification_listeners") ?: return false
+        return flat.split(":").any { it.contains(packageName) }
+    }
 
     override fun onRequestPermissionsResult(code: Int, p: Array<out String>, r: IntArray) {
         super.onRequestPermissionsResult(code, p, r)

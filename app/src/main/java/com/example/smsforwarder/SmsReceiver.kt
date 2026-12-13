@@ -47,6 +47,7 @@ class SmsReceiver : BroadcastReceiver() {
                 prefs.addLog("🔍 $sender 필터에 안 맞음 → 건너뜀")
                 continue
             }
+            if (prefs.isDuplicate(body)) continue   // 알림 전달과 중복 방지
 
             val time = SimpleDateFormat("MM/dd HH:mm", Locale.KOREA)
                 .format(Date(msgs.first().timestampMillis))

@@ -11,8 +11,8 @@ android {
         applicationId = "com.example.smsforwarder"
         minSdk = 23
         targetSdk = 34
-        versionCode = 3
-        versionName = "1.2"
+        versionCode = 4
+        versionName = "1.3"
     }
 
     // GitHub Actions에서 고정 서명 키(Secrets)로 서명 → 업데이트 시 덮어쓰기 설치 가능

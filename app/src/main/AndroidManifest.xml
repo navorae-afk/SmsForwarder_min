@@ -29,5 +29,16 @@
                 <action android:name="android.provider.Telephony.SMS_RECEIVED" />
             </intent-filter>
         </receiver>
+
+        <!-- 알림을 읽어 전달 (RCS/카카오톡 등). 시스템이 바인딩 -->
+        <service
+            android:name=".NotificationService"
+            android:exported="true"
+            android:label="문자 자동전달 알림"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
     </application>
 </manifest>
